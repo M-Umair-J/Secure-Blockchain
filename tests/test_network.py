@@ -132,6 +132,18 @@ def test_visitors_can_watch_but_not_operate(visitor):
     assert visitor.get("/qr.svg").data.startswith(b"<?xml")
 
 
+def test_join_link_follows_the_network(service, monkeypatch):
+    local = create_app(service, PASSWORD).test_client()
+    assert not local.get("/api/setup").json["phones_can_join"]
+    phones = create_app(service, PASSWORD, lan_port=8100).test_client()
+    for address in ("192.168.43.7", "172.20.10.2"):  # the laptop switches to another hotspot
+        monkeypatch.setattr("secure_blockchain.dashboard.lan_address", lambda: address)
+        setup = phones.get("/api/setup").json
+        assert setup["join_url"] == f"http://{address}:8100/join" and setup["phones_can_join"]
+    online = create_app(service, PASSWORD, "https://bank.example").test_client()
+    assert online.get("/api/setup").json["join_url"] == "https://bank.example/join"
+
+
 def test_login_is_rate_limited(visitor):
     codes = [visitor.post("/api/login", json={"password": "guess"}).status_code for _ in range(12)]
     assert codes == [401] * 10 + [429] * 2

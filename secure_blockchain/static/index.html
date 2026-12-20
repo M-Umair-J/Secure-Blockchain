@@ -79,8 +79,13 @@
   </dialog>
   <dialog id="join">
     <h2>Scan to get a wallet</h2>
-    <img src="/qr.svg" alt="QR code for the join page" width="340" height="340">
-    <p id="join-url" class="mono"></p>
+    <div id="join-code">
+      <img src="/qr.svg" alt="QR code for the join page" width="340" height="340">
+      <p id="join-url" class="mono"></p>
+      <p class="muted">The phone must be on the same Wi-Fi or hotspot, unless this is the online version.</p>
+    </div>
+    <p id="join-local" hidden>Phones cannot reach this computer right now. Connect it to a Wi-Fi or hotspot,
+      close the demo, and start it with start_demo_phones.bat.</p>
     <p id="join-count" class="muted"></p>
     <div class="row"><button data-close>Close</button><button id="join-toggle" hidden></button></div>
   </dialog>

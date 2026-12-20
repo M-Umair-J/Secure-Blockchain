@@ -156,7 +156,12 @@ function renderHeader() {
   $("join-toggle").hidden = !setup.operator;
   $("join-toggle").textContent = state.joining_open ? "Close joining" : "Open joining";
 }
-$("join-open").addEventListener("click", () => $("join").showModal());
+$("join-open").addEventListener("click", async () => {
+  // The laptop may have moved to another network since the page was opened.
+  await loadSetup().catch(() => {});
+  $("join").querySelector("img").src = `/qr.svg?${Date.now()}`;
+  $("join").showModal();
+});
 $("join-toggle").addEventListener("click", (event) => act(event.target, () => api("settings", { joining_open: !state.joining_open })));
 $("login-open").addEventListener("click", async () => {
   if (!setup.operator) return $("login").showModal();
@@ -186,6 +191,8 @@ $("login").querySelector("form").addEventListener("submit", async (event) => {
 async function loadSetup() {
   setup = await api("setup");
   $("join-url").textContent = setup.join_url;
+  $("join-code").hidden = !setup.phones_can_join;
+  $("join-local").hidden = setup.phones_can_join;
   if (state) render();
 }
 

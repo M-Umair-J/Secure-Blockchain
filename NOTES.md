@@ -261,7 +261,7 @@ start_demo.bat --reset
 - Click a block to see its contents, then **Receipt** for proof that a payment is in it.
 - The table in the Accounts tab shows how risky it is to accept a payment early. With 30% of the
   computing power, an attacker succeeds 62.8% of the time after 1 confirmation and 13.2% after 6.
-- `start_demo_phones.bat` lets phones on the same Wi-Fi join with a QR code. Each gets 100 play coins.
+- `start_demo_phones.bat` lets phones on the same Wi-Fi or hotspot join with a QR code. Each gets 100 play coins.
 - `--pace 3` slows the scenarios down, so that you have more time to talk.
 
 ---

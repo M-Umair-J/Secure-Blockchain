@@ -19,7 +19,7 @@ Visitors can scan a QR code, get a wallet on their phone, and see their payments
 You need Python 3.11 or newer. On Windows, double-click one of these:
 
 - `start_demo.bat` runs the demo on this computer.
-- `start_demo_phones.bat` also lets phones on the same Wi-Fi join. Windows may ask you to allow
+- `start_demo_phones.bat` also lets phones on the same Wi-Fi or hotspot join. Windows may ask you to allow
   Python through the firewall.
 
 On any system:

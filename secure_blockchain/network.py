@@ -113,6 +113,16 @@ def load_network(public: Path) -> tuple[Genesis, dict[str, str]]:
     return Genesis(**settings["genesis"]), settings["banks"]
 
 
+def lan_address() -> str:
+    """This computer's address on the Wi-Fi or hotspot it is connected to right now."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        try:
+            probe.connect(("192.0.2.1", 9))  # sends nothing, only picks the network interface
+            return probe.getsockname()[0]
+        except OSError:
+            return "127.0.0.1"
+
+
 def port_in_use(port: int) -> bool:
     with socket.socket() as probe:
         probe.settimeout(0.3)

@@ -12,7 +12,6 @@ import argparse
 import os
 import secrets
 import shutil
-import socket
 import sys
 import threading
 import webbrowser
@@ -22,7 +21,7 @@ from waitress import serve
 
 from . import dashboard as web
 from . import node as bank
-from .network import ROOT, Keystore, KeystoreError, LocalNodes, create_network, load_network, port_in_use
+from .network import ROOT, Keystore, KeystoreError, LocalNodes, create_network, lan_address, load_network, port_in_use
 from .service import Service
 
 
@@ -52,19 +51,10 @@ def exit_with_parent() -> None:
     os._exit(0)
 
 
-def lan_address() -> str:
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        try:
-            probe.connect(("192.0.2.1", 9))  # sends nothing, only picks the network interface
-            return probe.getsockname()[0]
-        except OSError:
-            return "127.0.0.1"
-
-
-def serve_dashboard(service: Service, host: str, port: int, password: str, public_url: str | None) -> None:
+def serve_dashboard(service: Service, host: str, port: int, password: str, public_url: str | None, lan: bool = False) -> None:
     service.start()
     trust_proxy = setting("TRUST_PROXY") == "1"
-    app = web.create_app(service, password, public_url, trust_proxy)
+    app = web.create_app(service, password, public_url, trust_proxy, port if lan else None)
     serve(app, host=host, port=port, threads=24, ident=None, clear_untrusted_proxy_headers=not trust_proxy)
 
 
@@ -116,18 +106,20 @@ def run_demo(args) -> None:
         service = Service(nodes.urls, token, genesis, keystore, args.pace)
         public_url = public_address()
         local = f"http://127.0.0.1:{args.port}"
-        if args.lan and not public_url:
-            public_url = f"http://{lan_address()}:{args.port}"
         print(f"\nSecure Blockchain is running at {local}")
-        if args.lan:
-            print(f"Phones on the same Wi-Fi can open {public_url}/join")
+        if public_url:
+            print(f"Phones can open {public_url}/join")
+        elif args.lan:
+            print(f"Phones on the same Wi-Fi or hotspot can open http://{lan_address()}:{args.port}/join")
+        else:
+            print("Phones cannot join in this mode. Use start_demo_phones.bat (or --lan) for that.")
         if not setting("ADMIN_PASSWORD"):
             print(f"Operator password for this run: {password}")
         print("Press Ctrl+C to stop.", flush=True)
         if args.browser:
             # The part after # stays in the browser and is never sent or logged.
             threading.Timer(1.5, webbrowser.open, [f"{local}/#operator={password}"]).start()
-        serve_dashboard(service, args.host, args.port, password, public_url)
+        serve_dashboard(service, args.host, args.port, password, public_url, args.lan)
     except RuntimeError as error:
         sys.exit(str(error))
     finally:

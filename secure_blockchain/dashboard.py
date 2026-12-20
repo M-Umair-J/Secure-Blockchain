@@ -19,7 +19,7 @@ from flask import Flask, jsonify, request, send_file, session
 from . import contracts, crypto
 from .client import NodeOffline
 from .errors import ValidationError
-from .network import BANKS
+from .network import BANKS, lan_address
 from .scenarios import SCENARIOS, ScenarioError, catch_up_probability
 from .service import Service
 from .transaction import MAX_AMOUNT, Transaction
@@ -68,7 +68,13 @@ class TooManyRequests(Exception):
     pass
 
 
-def create_app(service: Service, password: str, public_url: str | None = None, trust_proxy: bool = False) -> Flask:
+def create_app(
+    service: Service,
+    password: str,
+    public_url: str | None = None,
+    trust_proxy: bool = False,
+    lan_port: int | None = None,  # set when phones on the same network may join
+) -> Flask:
     app = Flask(__name__, static_folder="static", static_url_path="/static")
     app.json.sort_keys = False
     app.config.update(
@@ -160,7 +166,12 @@ def create_app(service: Service, password: str, public_url: str | None = None, t
         return jsonify(ok=online > 0, nodes_online=online), 200 if online else 503
 
     def join_url() -> str:
+        if not public_url and lan_port:  # looked up every time, because the laptop may switch networks
+            return f"http://{lan_address()}:{lan_port}/join"
         return (public_url or request.host_url).rstrip("/") + "/join"
+
+    def phones_can_join() -> bool:
+        return "://127.0.0.1" not in join_url() and "://localhost" not in join_url()
 
     @app.get("/qr.svg")
     def qr():
@@ -184,6 +195,7 @@ def create_app(service: Service, password: str, public_url: str | None = None, t
         return jsonify(
             operator=bool(session.get("operator")),
             join_url=join_url(),
+            phones_can_join=phones_can_join(),
             scenarios=[
                 {"id": key, "group": s.group, "title": s.title, "text": s.text, "stage": s.stage}
                 for key, s in SCENARIOS.items()
