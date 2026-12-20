@@ -1,13 +1,13 @@
 FROM python:3.13-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 SECURELEDGER_DATA=/data
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 SECURE_BLOCKCHAIN_DATA=/data
 WORKDIR /app
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY run_demo.py .
-COPY secureledger/ secureledger/
+COPY secure_blockchain/ secure_blockchain/
 
 # The program runs without root rights and can only write to these folders.
 RUN useradd --system --no-create-home ledger \

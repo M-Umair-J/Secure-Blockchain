@@ -5,13 +5,13 @@ from dataclasses import replace
 
 import pytest
 
-from secureledger import crypto
-from secureledger.block import Block, mine, new_block
-from secureledger.errors import ValidationError
-from secureledger.ledger import Genesis, Ledger
-from secureledger.node import Node, create_app
-from secureledger.scenarios import catch_up_probability
-from secureledger.transaction import Transaction, Wallet, now_ms
+from secure_blockchain import crypto
+from secure_blockchain.block import Block, mine, new_block
+from secure_blockchain.errors import ValidationError
+from secure_blockchain.ledger import Genesis, Ledger
+from secure_blockchain.node import Node, create_app
+from secure_blockchain.scenarios import catch_up_probability
+from secure_blockchain.transaction import Transaction, Wallet, now_ms
 
 ALICE, BOB, MINER = Wallet(), Wallet(), Wallet()
 GENESIS = Genesis("test-chain", now_ms(), {ALICE.address: 10_000}, difficulty=6)

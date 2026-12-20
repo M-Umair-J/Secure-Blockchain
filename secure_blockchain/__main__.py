@@ -1,9 +1,9 @@
 """Command line: run everything on one machine, or each part on its own.
 
-    python -m secureledger demo        three nodes and the dashboard together
-    python -m secureledger init        create the network settings and wallets
-    python -m secureledger node        one bank's node
-    python -m secureledger dashboard   the dashboard for nodes that already run
+    python -m secure_blockchain demo        three nodes and the dashboard together
+    python -m secure_blockchain init        create the network settings and wallets
+    python -m secure_blockchain node        one bank's node
+    python -m secure_blockchain dashboard   the dashboard for nodes that already run
 
 Secrets come from environment variables, so they never show up in process lists.
 """
@@ -27,7 +27,7 @@ from .service import Service
 
 
 def setting(name: str, default: str | None = None) -> str | None:
-    return os.environ.get(f"SECURELEDGER_{name}") or default
+    return os.environ.get(f"SECURE_BLOCKCHAIN_{name}") or default
 
 
 def public_address() -> str | None:
@@ -42,7 +42,7 @@ def difficulty() -> int:
 def required(name: str) -> str:
     value = setting(name)
     if not value:
-        sys.exit(f"Set the environment variable SECURELEDGER_{name} first.")
+        sys.exit(f"Set the environment variable SECURE_BLOCKCHAIN_{name} first.")
     return value
 
 
@@ -98,7 +98,7 @@ def run_demo(args) -> None:
         sys.exit(f"Port {args.port} is already in use. The demo may already be running at http://127.0.0.1:{args.port}")
     exposed = args.host not in ("127.0.0.1", "localhost")
     if exposed and not args.lan and not setting("ADMIN_PASSWORD"):
-        sys.exit("Set SECURELEDGER_ADMIN_PASSWORD before opening the demo to the internet.")
+        sys.exit("Set SECURE_BLOCKCHAIN_ADMIN_PASSWORD before opening the demo to the internet.")
 
     if args.reset:
         shutil.rmtree(args.data, ignore_errors=True)
@@ -118,7 +118,7 @@ def run_demo(args) -> None:
         local = f"http://127.0.0.1:{args.port}"
         if args.lan and not public_url:
             public_url = f"http://{lan_address()}:{args.port}"
-        print(f"\nSecureLedger is running at {local}")
+        print(f"\nSecure Blockchain is running at {local}")
         if args.lan:
             print(f"Phones on the same Wi-Fi can open {public_url}/join")
         if not setting("ADMIN_PASSWORD"):
@@ -135,7 +135,7 @@ def run_demo(args) -> None:
 
 
 def main(arguments=None) -> None:
-    parser = argparse.ArgumentParser(prog="secureledger")
+    parser = argparse.ArgumentParser(prog="secure_blockchain")
     commands = parser.add_subparsers(dest="command", required=True)
 
     demo = commands.add_parser("demo", help="run everything on this computer")

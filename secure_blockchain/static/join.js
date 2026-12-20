@@ -2,7 +2,7 @@
 
 import { $, act, api, draw, el, money, toast } from "./lib.js";
 
-const KEY = "secureledger-wallet";
+const KEY = "secure-blockchain-wallet";
 let token = localStorage.getItem(KEY);
 const own = () => ({ "X-Wallet": token });
 const STATUS = { waiting: "Waiting for a block", confirmed: "Confirmed", final: "Final" };

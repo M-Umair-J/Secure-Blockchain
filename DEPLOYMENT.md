@@ -1,6 +1,6 @@
 # Deployment
 
-Two ways to put SecureLedger online. Anyone with the link can watch and join with a phone. Only
+Two ways to put Secure Blockchain online. Anyone with the link can watch and join with a phone. Only
 someone with the operator password can start attacks or change settings.
 
 ## Your own server, with Docker Compose
@@ -49,7 +49,7 @@ Everything runs in one container. This is the quickest way to get a public link.
 2. On [Render](https://render.com), choose **New → Blueprint** and select the repository. It reads
    `render.yaml` and generates the secrets.
 3. When the service is live, find the operator password under **Environment** as
-   `SECURELEDGER_ADMIN_PASSWORD`.
+   `SECURE_BLOCKCHAIN_ADMIN_PASSWORD`.
 
 A free service goes to sleep when nobody uses it and has no permanent disk. Open the link a few
 minutes before you present, and expect a new ledger after each restart.
@@ -58,14 +58,14 @@ minutes before you present, and expect a new ledger after each restart.
 
 | Variable | Meaning |
 |---|---|
-| `SECURELEDGER_ADMIN_PASSWORD` | Operator login |
+| `SECURE_BLOCKCHAIN_ADMIN_PASSWORD` | Operator login |
 | `HTTP_PORT`, `HTTPS_PORT` | Ports Docker Compose opens, 80 and 443 by default. Automatic certificates need the defaults |
-| `SECURELEDGER_KEYSTORE_PASSWORD` | Encrypts the private keys on disk |
-| `SECURELEDGER_NETWORK_TOKEN` | How the banks recognise each other |
-| `SECURELEDGER_PUBLIC_URL` | Address shown in the QR code. With `https://` it also secures the login cookie |
-| `SECURELEDGER_TRUST_PROXY` | Set to `1` only behind a proxy, so that rate limits see the visitor's address |
-| `SECURELEDGER_DIFFICULTY` | Mining difficulty for a new ledger, 17 by default. Use 14 on slow processors |
-| `SECURELEDGER_DATA` | Data folder when everything runs in one process group |
+| `SECURE_BLOCKCHAIN_KEYSTORE_PASSWORD` | Encrypts the private keys on disk |
+| `SECURE_BLOCKCHAIN_NETWORK_TOKEN` | How the banks recognise each other |
+| `SECURE_BLOCKCHAIN_PUBLIC_URL` | Address shown in the QR code. With `https://` it also secures the login cookie |
+| `SECURE_BLOCKCHAIN_TRUST_PROXY` | Set to `1` only behind a proxy, so that rate limits see the visitor's address |
+| `SECURE_BLOCKCHAIN_DIFFICULTY` | Mining difficulty for a new ledger, 17 by default. Use 14 on slow processors |
+| `SECURE_BLOCKCHAIN_DATA` | Data folder when everything runs in one process group |
 | `PORT` | Port of the website, 8100 by default |
 
 ## On presentation day

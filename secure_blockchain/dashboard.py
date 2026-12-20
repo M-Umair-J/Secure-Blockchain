@@ -73,7 +73,7 @@ def create_app(service: Service, password: str, public_url: str | None = None, t
     app.json.sort_keys = False
     app.config.update(
         SECRET_KEY=secrets.token_bytes(32),  # new on every start, which also ends old sessions
-        SESSION_COOKIE_NAME="secureledger",
+        SESSION_COOKIE_NAME="secure_blockchain",
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Strict",
         SESSION_COOKIE_SECURE=bool(public_url and public_url.startswith("https://")),

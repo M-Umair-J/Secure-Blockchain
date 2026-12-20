@@ -2,18 +2,18 @@
 # The free plan has no permanent disk, so every restart begins a new ledger.
 services:
   - type: web
-    name: secureledger
+    name: secure-blockchain
     runtime: docker
     plan: free
     healthCheckPath: /health
     envVars:
-      - key: SECURELEDGER_ADMIN_PASSWORD
+      - key: SECURE_BLOCKCHAIN_ADMIN_PASSWORD
         generateValue: true
-      - key: SECURELEDGER_KEYSTORE_PASSWORD
+      - key: SECURE_BLOCKCHAIN_KEYSTORE_PASSWORD
         generateValue: true
-      - key: SECURELEDGER_NETWORK_TOKEN
+      - key: SECURE_BLOCKCHAIN_NETWORK_TOKEN
         generateValue: true
-      - key: SECURELEDGER_TRUST_PROXY
+      - key: SECURE_BLOCKCHAIN_TRUST_PROXY
         value: "1"
-      - key: SECURELEDGER_DIFFICULTY # the free plan has a slow processor
+      - key: SECURE_BLOCKCHAIN_DIFFICULTY # the free plan has a slow processor
         value: "14"

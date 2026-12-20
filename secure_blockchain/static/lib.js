@@ -40,7 +40,7 @@ export async function api(path, data, headers = {}) {
   try {
     response = await fetch(`/api/${path}`, options);
   } catch {
-    throw new Error("No connection to SecureLedger.");
+    throw new Error("No connection to Secure Blockchain.");
   }
   if (response.status === 204) return null;
   const body = await response.json().catch(() => ({ message: "Something went wrong on the server." }));

@@ -2,12 +2,12 @@
 
 import pytest
 
-from secureledger import contracts
-from secureledger.block import mine
-from secureledger.ledger import Genesis, Ledger, State
-from secureledger.monitor import analyse
-from secureledger.transaction import Wallet, now_ms
-from secureledger.vm import ContractError, compile_source
+from secure_blockchain import contracts
+from secure_blockchain.block import mine
+from secure_blockchain.ledger import Genesis, Ledger, State
+from secure_blockchain.monitor import analyse
+from secure_blockchain.transaction import Wallet, now_ms
+from secure_blockchain.vm import ContractError, compile_source
 
 ALICE, MALLORY, MULE, SHOP = Wallet(), Wallet(), Wallet(), Wallet()
 

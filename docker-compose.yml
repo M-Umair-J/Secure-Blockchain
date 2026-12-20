@@ -6,7 +6,7 @@
 
 x-app: &app
   build: .
-  image: secureledger
+  image: secure-blockchain
   restart: unless-stopped
   read_only: true
   tmpfs: [/tmp]
@@ -21,7 +21,7 @@ x-bank: &bank
 
 x-bank-environment: &bank-environment
   PORT: "5000"
-  SECURELEDGER_NETWORK_TOKEN: ${SECURELEDGER_NETWORK_TOKEN:?set it in .env}
+  SECURE_BLOCKCHAIN_NETWORK_TOKEN: ${SECURE_BLOCKCHAIN_NETWORK_TOKEN:?set it in .env}
 
 services:
   setup: # creates the wallets and the first block, once
@@ -29,16 +29,16 @@ services:
     restart: "no"
     network_mode: none
     healthcheck: { disable: true }
-    command: python -m secureledger init --network /public/network.json --keystore /secret/keystore.json
+    command: python -m secure_blockchain init --network /public/network.json --keystore /secret/keystore.json
     environment:
-      SECURELEDGER_KEYSTORE_PASSWORD: ${SECURELEDGER_KEYSTORE_PASSWORD:?set it in .env}
-      SECURELEDGER_DIFFICULTY: ${SECURELEDGER_DIFFICULTY:-17}
+      SECURE_BLOCKCHAIN_KEYSTORE_PASSWORD: ${SECURE_BLOCKCHAIN_KEYSTORE_PASSWORD:?set it in .env}
+      SECURE_BLOCKCHAIN_DIFFICULTY: ${SECURE_BLOCKCHAIN_DIFFICULTY:-17}
     volumes: [public:/public, secret:/secret]
 
   bank-a:
     <<: *bank
     command: >
-      python -m secureledger node --name "Bank A" --host 0.0.0.0 --port 5000
+      python -m secure_blockchain node --name "Bank A" --host 0.0.0.0 --port 5000
       --network /public/network.json --store /data/chain.json
       --peer http://bank-b:5000 --peer http://bank-c:5000
     environment: *bank-environment
@@ -47,7 +47,7 @@ services:
   bank-b:
     <<: *bank
     command: >
-      python -m secureledger node --name "Bank B" --host 0.0.0.0 --port 5000
+      python -m secure_blockchain node --name "Bank B" --host 0.0.0.0 --port 5000
       --network /public/network.json --store /data/chain.json
       --peer http://bank-a:5000 --peer http://bank-c:5000
     environment: *bank-environment
@@ -56,7 +56,7 @@ services:
   bank-c:
     <<: *bank
     command: >
-      python -m secureledger node --name "Bank C" --host 0.0.0.0 --port 5000
+      python -m secure_blockchain node --name "Bank C" --host 0.0.0.0 --port 5000
       --network /public/network.json --store /data/chain.json
       --peer http://bank-a:5000 --peer http://bank-b:5000
     environment: *bank-environment
@@ -65,15 +65,15 @@ services:
   dashboard: # the only part that can read the private keys
     <<: *app
     command: >
-      python -m secureledger dashboard --host 0.0.0.0 --port 8100
+      python -m secure_blockchain dashboard --host 0.0.0.0 --port 8100
       --network /public/network.json --keystore /secret/keystore.json
       --node http://bank-a:5000 --node http://bank-b:5000 --node http://bank-c:5000
     environment:
-      SECURELEDGER_NETWORK_TOKEN: ${SECURELEDGER_NETWORK_TOKEN:?set it in .env}
-      SECURELEDGER_KEYSTORE_PASSWORD: ${SECURELEDGER_KEYSTORE_PASSWORD:?set it in .env}
-      SECURELEDGER_ADMIN_PASSWORD: ${SECURELEDGER_ADMIN_PASSWORD:?set it in .env}
-      SECURELEDGER_PUBLIC_URL: https://${DOMAIN:-localhost}
-      SECURELEDGER_TRUST_PROXY: "1"
+      SECURE_BLOCKCHAIN_NETWORK_TOKEN: ${SECURE_BLOCKCHAIN_NETWORK_TOKEN:?set it in .env}
+      SECURE_BLOCKCHAIN_KEYSTORE_PASSWORD: ${SECURE_BLOCKCHAIN_KEYSTORE_PASSWORD:?set it in .env}
+      SECURE_BLOCKCHAIN_ADMIN_PASSWORD: ${SECURE_BLOCKCHAIN_ADMIN_PASSWORD:?set it in .env}
+      SECURE_BLOCKCHAIN_PUBLIC_URL: https://${DOMAIN:-localhost}
+      SECURE_BLOCKCHAIN_TRUST_PROXY: "1"
     networks: [banks, web]
     depends_on:
       bank-a: { condition: service_healthy }

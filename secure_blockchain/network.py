@@ -66,11 +66,11 @@ class Keystore:
         saved = json.loads(self.path.read_text())
         if "encrypted" in saved:
             if not self.password:
-                raise KeystoreError("The keystore is encrypted. Set SECURELEDGER_KEYSTORE_PASSWORD.")
+                raise KeystoreError("The keystore is encrypted. Set SECURE_BLOCKCHAIN_KEYSTORE_PASSWORD.")
             try:
                 saved = json.loads(self._cipher_for(bytes.fromhex(saved["salt"])).decrypt(saved["encrypted"]))
             except InvalidToken:
-                raise KeystoreError("SECURELEDGER_KEYSTORE_PASSWORD is wrong for this keystore.") from None
+                raise KeystoreError("SECURE_BLOCKCHAIN_KEYSTORE_PASSWORD is wrong for this keystore.") from None
         self.wallets = {name: Wallet.from_hex(key) for name, key in saved["wallets"].items()}
         self.participants = saved["participants"]
 
@@ -98,7 +98,7 @@ def create_network(public: Path, private: Path, password: str | None = None, dif
     names = [*OPENING_BALANCES, SECOND_WALLET, *MULES, *SHELLS, EXCHANGE, *BANKS]
     keystore.wallets = {name: Wallet() for name in names}
     genesis = Genesis(
-        chain_id=f"secureledger-{secrets.token_hex(4)}",
+        chain_id=f"secure-blockchain-{secrets.token_hex(4)}",
         timestamp=now_ms(),
         allocations={keystore.wallets[name].address: amount for name, amount in OPENING_BALANCES.items()},
         difficulty=difficulty,
@@ -138,13 +138,13 @@ class LocalNodes:
         port = int(url.rsplit(":", 1)[1])
         if port_in_use(port):
             raise RuntimeError(f"Port {port} is already in use. Is the demo already running?")
-        command = [sys.executable, "-m", "secureledger", "node", "--exit-with-parent"]
+        command = [sys.executable, "-m", "secure_blockchain", "node", "--exit-with-parent"]
         command += ["--name", BANKS[index], "--port", str(port)]
         command += ["--network", str(self.public), "--store", str(self.stores[index])]
         for other in self.urls:
             if other != url:
                 command += ["--peer", other]
-        environment = os.environ | {"SECURELEDGER_NETWORK_TOKEN": self.token}
+        environment = os.environ | {"SECURE_BLOCKCHAIN_NETWORK_TOKEN": self.token}
         process = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.PIPE, env=environment)
         self.processes[index] = process
 

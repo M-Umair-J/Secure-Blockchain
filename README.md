@@ -1,4 +1,4 @@
-# SecureLedger
+# Secure Blockchain
 
 A bank network on a blockchain, built from scratch in Python, that gets hacked live on screen.
 Information Security semester project on blockchain for financial purposes.
@@ -60,7 +60,7 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for Docker Compose on your own server and for
 5. If two versions of the ledger exist, banks keep the valid one with the most work. They never
    undo a block with 6 or more confirmations.
 
-| File in `secureledger/` | Contents |
+| File in `secure_blockchain/` | Contents |
 |---|---|
 | `crypto.py` | Hashing, signatures, addresses, Merkle trees |
 | `transaction.py`, `block.py` | Transactions, wallets, blocks, mining |

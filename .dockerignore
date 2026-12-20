@@ -1,5 +1,5 @@
 *
-!secureledger/
+!secure_blockchain/
 !run_demo.py
 !requirements.txt
 **/__pycache__

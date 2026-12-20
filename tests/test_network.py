@@ -6,10 +6,10 @@ import time
 
 import pytest
 
-from secureledger.dashboard import create_app
-from secureledger.network import Keystore, KeystoreError, LocalNodes, create_network, load_network
-from secureledger.scenarios import SCENARIOS
-from secureledger.service import Service
+from secure_blockchain.dashboard import create_app
+from secure_blockchain.network import Keystore, KeystoreError, LocalNodes, create_network, load_network
+from secure_blockchain.scenarios import SCENARIOS
+from secure_blockchain.service import Service
 
 TOKEN, PASSWORD = "network-token", "operator-password"
 
