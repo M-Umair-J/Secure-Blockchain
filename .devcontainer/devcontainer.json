@@ -1,0 +1,12 @@
+{
+  "name": "Secure Blockchain",
+  "image": "mcr.microsoft.com/devcontainers/python:3.13",
+  "features": { "ghcr.io/devcontainers/features/github-cli:1": {} },
+  "postCreateCommand": "pip install -r requirements.txt",
+  "postAttachCommand": "bash start_online.sh",
+  "forwardPorts": [8100],
+  "portsAttributes": {
+    "8100": { "label": "Secure Blockchain", "onAutoForward": "silent" },
+    "5101-5103": { "label": "Bank (private)", "onAutoForward": "ignore" }
+  }
+}

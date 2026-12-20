@@ -1,6 +1,6 @@
 # Deployment
 
-Two ways to put Secure Blockchain online. Anyone with the link can watch and join with a phone. Only
+Three ways to put Secure Blockchain online. Anyone with the link can watch and join with a phone. Only
 someone with the operator password can start attacks or change settings.
 
 ## Your own server, with Docker Compose
@@ -41,9 +41,25 @@ about the certificate, which is expected there.
 Back up the `secret` and `public` volumes together with the keystore password. Without all three,
 the wallets cannot be recovered.
 
+## GitHub Codespaces, for a presentation
+
+The project runs on GitHub's computers for as long as you need it. This is the quickest way to get a
+public link.
+
+1. In the repository, choose **Code → Codespaces → Create codespace on main**.
+2. Wait until the terminal shows the link and the operator password. The demo starts by itself.
+3. If the terminal asks for it, open the **Ports** tab, right-click port 8100 and choose
+   **Port Visibility → Public**.
+
+GitHub shows visitors a warning page the first time. They choose **Continue**. To start again after
+a break, open the same codespace. `bash start_online.sh --reset` begins a new ledger.
+
+A codespace stops after 30 minutes without activity and uses up your free monthly hours while it
+runs. You can raise the limit to 4 hours in GitHub's Codespaces settings. Stop it after use.
+
 ## Render, without a server
 
-Everything runs in one container. This is the quickest way to get a public link.
+Everything runs in one container. Render may ask for a payment card, also for the free plan.
 
 1. Push the project to a GitHub repository.
 2. On [Render](https://render.com), choose **New → Blueprint** and select the repository. It reads

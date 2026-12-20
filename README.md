@@ -37,7 +37,7 @@ The running demo needs about 250 MB of memory.
 
 ## Put it on a server
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for Docker Compose on your own server and for Render.
+See [DEPLOYMENT.md](DEPLOYMENT.md) for GitHub Codespaces, Docker Compose on your own server, and Render.
 
 ## How it works
 
