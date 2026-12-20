@@ -139,9 +139,9 @@ def test_join_link_follows_the_network(service, monkeypatch):
     for address in ("192.168.43.7", "172.20.10.2"):  # the laptop switches to another hotspot
         monkeypatch.setattr("secure_blockchain.dashboard.lan_address", lambda: address)
         setup = phones.get("/api/setup").json
-        assert setup["join_url"] == f"http://{address}:8100/join" and setup["phones_can_join"]
+        assert setup["join_url"] == f"http://{address}:8100" and setup["phones_can_join"]
     online = create_app(service, PASSWORD, "https://bank.example").test_client()
-    assert online.get("/api/setup").json["join_url"] == "https://bank.example/join"
+    assert online.get("/api/setup").json["join_url"] == "https://bank.example"
 
 
 def test_login_is_rate_limited(visitor):
@@ -194,6 +194,55 @@ def test_phone_wallets(service, visitor):
     wait_for(lambda: wallet(omar)["balance"] == 14_000, "the payment")
     # Wallets survive a restart of the dashboard.
     assert Keystore(service.keystore.path, "pw").participants.keys() == service.keystore.participants.keys()
+
+
+def test_audience_puts_coins_in_the_vault(service, visitor):
+    def wallet(token):
+        return visitor.get("/api/wallet", headers={"X-Wallet": token}).json
+
+    def vault(token):
+        return (wallet(token)["vault"] or {}).get("status")
+
+    def move(action, token):
+        return visitor.post(f"/api/wallet/vault/{action}", json={}, headers={"X-Wallet": token}).status_code
+
+    phones = [visitor.post("/api/wallet/join", json={"name": f"Student {i}"}).json["token"] for i in range(40)]
+    for _ in range(2):
+        service.staff[0].post("/mine")
+    wait_for(lambda: wallet(phones[-1])["balance"] == 10_000, "the welcome gifts")
+    assert move("deposit", phones[0]) == 409  # there is no vault yet
+    assert move("deposit", "guess") == 400 and move("steal", phones[0]) == 400
+
+    def run(name):
+        for phone in phones:
+            wallet(phone)
+        service.run_scenario(name)
+        wait_for(lambda: vault(phones[0]) == "open", "the vault to open")
+        assert [move("deposit", phone) for phone in phones] == [200] * 40
+        assert move("deposit", phones[0]) == 409
+        wait_for(lambda: not service.busy, f"{name} to finish")
+        return service.job
+
+    job = run("heist")  # with a fuller vault, the stake has to grow or the calls nest too deeply
+    assert job.outcome == "breached" and "43 people" in job.headline, job.headline
+    wait_for(lambda: {vault(phone) for phone in phones} == {"stolen"}, "the phones to notice")
+    assert wallet(phones[0])["vault"]["held"] < 100
+    job = run("patched")
+    assert job.outcome == "safe", job.headline
+    wait_for(lambda: {vault(phone) for phone in phones} == {"safe"}, "the phones to notice")
+    assert move("withdraw", phones[0]) == 200
+    service.staff[0].post("/mine")
+    wait_for(lambda: vault(phones[0]) is None and wallet(phones[0])["history"][0]["amount"] > 4_900, "the withdrawal")
+    assert move("withdraw", phones[0]) == 409
+    owners = list(service.snapshot["contracts"].values())[-2]["owners"]
+    assert len(owners) == 42 and {"Alice", "Student 1"} <= {owner["name"] for owner in owners}
+
+
+def test_public_pages(visitor):
+    for path in ("/", "/join", "/room"):
+        assert visitor.get(path).status_code == 200
+    stats = visitor.get("/api/stats").json
+    assert stats["banks"] == 3 and stats["people"] >= 40 and len(stats["latest"]) == 5
 
 
 def test_waiting_payments_are_mined_automatically(service, operator):

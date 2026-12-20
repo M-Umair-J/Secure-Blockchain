@@ -51,8 +51,13 @@ public link.
 3. If the terminal asks for it, open the **Ports** tab, right-click port 8100 and choose
    **Port Visibility → Public**.
 
-GitHub shows visitors a warning page the first time. They choose **Continue**. To start again after
-a break, open the same codespace. `bash start_online.sh --reset` begins a new ledger.
+The link ends in `trycloudflare.com`. It comes from a free Cloudflare quick tunnel and opens without any
+warning page. Visitors use the link itself, and you log in as operator at the same link with `/room`.
+The name is random and changes whenever the codespace has been stopped, so always show the QR code
+from **Join by phone**. Cloudflare gives no uptime guarantee for these links. The terminal therefore also
+prints GitHub's own link as a backup. There, visitors see a warning page first and choose **Continue**.
+
+To start again after a break, open the same codespace. `bash start_online.sh --reset` begins a new ledger.
 
 A codespace stops after 30 minutes without activity and uses up your free monthly hours while it
 runs. You can raise the limit to 4 hours in GitHub's Codespaces settings. Stop it after use.
@@ -90,4 +95,5 @@ minutes before you present, and expect a new ledger after each restart.
   other way round. The heist needs no internet when it runs locally.
 - Many university networks stop phones from reaching laptops. If `start_demo_phones.bat` does not
   work there, use the online version for the QR code, or a phone hotspot.
+- The demo takes up to 300 phones. It was tested with 290 simulated ones on a laptop.
 - Names that visitors choose appear on the screen. **Join by phone → Close joining** stops new ones.

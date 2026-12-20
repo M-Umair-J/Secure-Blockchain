@@ -1,6 +1,6 @@
 // The contract view: the vault's code, and the attack running through it.
 
-import { $, calm, draw, el, money } from "./lib.js";
+import { $, calm, draw, el, money, plural } from "./lib.js";
 
 const PAY = "send(caller, amount)";
 const RESET = "balances[caller] = 0";
@@ -23,6 +23,20 @@ function comparison(contracts) {
       el("p", { class: "muted" }, "Updates the balance first. A second request finds nothing left to withdraw.")));
 }
 
+// Everyone with money in the vault. They turn red as it is emptied.
+function crowd(owners) {
+  return el("ul", { class: `crowd ${owners.length > 150 ? "many packed" : owners.length > 60 ? "many" : ""}` },
+    owners.map((owner) => el("li", { title: `${money(owner.amount)} SLC` }, owner.name)));
+}
+
+function filling(job, vault) {
+  return el("div", { class: "filling" },
+    el("h2", {}, "The vault is open. Put your coins in!"),
+    el("p", { id: "countdown", class: "countdown" }, String(job.seconds_left)),
+    el("p", { class: "total" }, `${money(vault.balance)} SLC from ${plural(vault.owners.length, "person").replace("persons", "people")}`),
+    crowd(vault.owners));
+}
+
 function findRun(state, txid) {
   for (const block of state.blocks) {
     const tx = block.transactions.find((candidate) => candidate.txid === txid);
@@ -43,7 +57,11 @@ function replay(tx, state) {
   const untouched = full - tx.amount;
   const balance = el("strong", {}, money(full));
   const bar = el("i");
+  const owners = state.contracts[vault].owners;
+  const people = crowd(owners);
   const setBalance = (value) => {
+    const robbed = Math.round(owners.length * Math.min(1, Math.max(0, 1 - value / untouched)));
+    [...people.children].forEach((person, i) => person.classList.toggle("robbed", i < robbed));
     balance.textContent = money(value);
     bar.style.width = `${(100 * value) / full}%`;
     bar.className = value < untouched ? "low" : "";
@@ -78,7 +96,7 @@ function replay(tx, state) {
     }
   });
 
-  return el("div", { class: "split" },
+  return el("div", { class: "split attack" },
     el("div", {}, el("h2", {}, name(vault)), code(source),
       el("p", { class: "muted" }, ok
         ? "The vault pays before it updates the balance, so each nested call sees the old balance."
@@ -86,11 +104,19 @@ function replay(tx, state) {
     el("div", { class: "run" },
       el("div", { class: "meter" }, el("span", {}, "Money in the vault (SLC)"), balance, el("div", {}, bar)),
       list,
-      el("button", { onclick: () => { $("stage-contract").replaceChildren(replay(tx, state)); } }, "Play again")));
+      el("button", { onclick: () => { $("stage-contract").replaceChildren(replay(tx, state)); } }, "Play again")),
+    people);
 }
 
 export function renderContract(state, setup) {
-  const txid = state.job?.txid;
+  const job = state.job;
+  const open = job?.running && job.vault_open && state.contracts[job.vault];
+  if (open) {
+    draw($("stage-contract"), [job.vault, open.owners.length, open.balance], () => filling(job, open));
+    $("countdown").textContent = job.seconds_left;
+    return;
+  }
+  const txid = job?.txid;
   const tx = txid && findRun(state, txid);
   draw($("stage-contract"), [tx ? txid : null], () => (tx && replay(tx, state)) || comparison(setup.contracts));
 }

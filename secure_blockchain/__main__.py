@@ -55,7 +55,10 @@ def serve_dashboard(service: Service, host: str, port: int, password: str, publi
     service.start()
     trust_proxy = setting("TRUST_PROXY") == "1"
     app = web.create_app(service, password, public_url, trust_proxy, port if lan else None)
-    serve(app, host=host, port=port, threads=24, ident=None, clear_untrusted_proxy_headers=not trust_proxy)
+    # The default of 100 connections is too few for a lecture hall. Windows cannot watch more than 512.
+    serve(
+        app, host=host, port=port, threads=24, connection_limit=450, ident=None, clear_untrusted_proxy_headers=not trust_proxy
+    )
 
 
 def run_init(args) -> None:
@@ -106,11 +109,11 @@ def run_demo(args) -> None:
         service = Service(nodes.urls, token, genesis, keystore, args.pace)
         public_url = public_address()
         local = f"http://127.0.0.1:{args.port}"
-        print(f"\nSecure Blockchain is running at {local}")
+        print(f"\nSecure Blockchain is running at {local}/room")
         if public_url:
-            print(f"Phones can open {public_url}/join")
+            print(f"Phones can open {public_url}")
         elif args.lan:
-            print(f"Phones on the same Wi-Fi or hotspot can open http://{lan_address()}:{args.port}/join")
+            print(f"Phones on the same Wi-Fi or hotspot can open http://{lan_address()}:{args.port}")
         else:
             print("Phones cannot join in this mode. Use start_demo_phones.bat (or --lan) for that.")
         if not setting("ADMIN_PASSWORD"):
@@ -118,7 +121,7 @@ def run_demo(args) -> None:
         print("Press Ctrl+C to stop.", flush=True)
         if args.browser:
             # The part after # stays in the browser and is never sent or logged.
-            threading.Timer(1.5, webbrowser.open, [f"{local}/#operator={password}"]).start()
+            threading.Timer(1.5, webbrowser.open, [f"{local}/room#operator={password}"]).start()
         serve_dashboard(service, args.host, args.port, password, public_url, args.lan)
     except RuntimeError as error:
         sys.exit(str(error))

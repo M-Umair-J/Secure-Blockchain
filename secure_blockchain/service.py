@@ -23,6 +23,8 @@ from .transaction import Wallet
 BLOCKS_SHOWN = 40
 MAX_PARTICIPANTS = 300
 WELCOME_GIFT = 10_000
+VAULT_DEPOSIT = 5_000  # what a phone puts in the vault
+WATCHING_SECONDS = 10  # a phone that asked for its wallet this recently is in use
 ALERT_TEXT = {  # rejection code: (severity, title)
     "wrong_key": ("high", "Forged payment"),
     "bad_signature": ("high", "Forged or altered payment"),
@@ -50,6 +52,8 @@ class Service:
         self.joining_open = True
 
         self.lock = threading.RLock()
+        self.lab.lock, self.lab.phones_missing = self.lock, self._phones_missing
+        self._last_seen: dict[str, float] = {}  # when each phone last asked for its wallet
         self.watchers = ThreadPoolExecutor(max_workers=len(urls))
         self._seen = [{"boot": None, "seq": 0} for _ in urls]
         self._feed = deque(maxlen=80)
@@ -150,7 +154,9 @@ class Service:
     def _job_view(self) -> dict | None:
         if not self.job:
             return None
-        return vars(self.job) | {"steps": list(self.job.steps), "secret_chain": list(self.job.secret_chain)}
+        view = vars(self.job) | {"steps": list(self.job.steps), "secret_chain": list(self.job.secret_chain)}
+        del view["closes_at"]
+        return view | {"phones_in": len(self.job.phones_in), "seconds_left": self.job.seconds_left}
 
     def _record(self, index: int, event: dict) -> None:
         self._feed_count += 1
@@ -208,7 +214,15 @@ class Service:
             branches.append({"kind": "secret", "label": "In secret", "blocks": list(self.job.secret_chain)})
 
         contracts = {
-            address: {"source": c["source"], "storage": c["storage"], "balance": state["balances"].get(address, 0)}
+            address: {
+                "source": c["source"],
+                "balance": state["balances"].get(address, 0),
+                "owners": [
+                    {"name": names[owner], "amount": amount}
+                    for owner, amount in self._records(c).items()
+                    if amount and owner in names and owner not in state["contracts"]
+                ],
+            }
             for address, c in list(state["contracts"].items())[-12:]
         }
         return {
@@ -220,6 +234,12 @@ class Service:
             "trails": analysis["trails"][-5:],
             "alerts": sorted(self._alerts.values(), key=lambda a: a["time"])[-40:][::-1],
         }
+
+    @staticmethod
+    def _records(contract: dict) -> dict:
+        """Who owns what, according to the contract itself."""
+        records = contract["storage"].get("balances")
+        return records if isinstance(records, dict) else {}
 
     def _names(self, contracts: dict) -> dict[str, str]:
         names = {wallet.address: name for name, wallet in self.keystore.wallets.items()}
@@ -305,9 +325,9 @@ class Service:
     # --- payments and phone wallets ----------------------------------------
 
     def pay(self, wallet: Wallet, recipient: str, amount: int, fee: int = FEE, bank: int = 0) -> dict:
-        if self.busy:
-            raise ScenarioError("A scenario is running. Try again in a few seconds.")
         with self.lock:  # so that two quick payments do not pick the same number
+            if self.busy and not self.job.vault_open:
+                raise ScenarioError("A scenario is running. Try again in a few seconds.")
             nonce = self.public[bank].get(f"/accounts/{wallet.address}")["next_nonce"]
             tx = wallet.pay(recipient, amount, fee, nonce, self.genesis.chain_id)
             return self.public[bank].post("/transactions", tx.to_dict())
@@ -352,12 +372,17 @@ class Service:
     def wallet_view(self, token: str) -> dict:
         person = self.participant(token)
         address, snapshot = person["address"], self.snapshot
+        self._last_seen[address] = time.monotonic()
         names = snapshot.get("names", {})
 
         def line(tx, status):
-            sent = tx["sender"] == address
+            sent, amount = tx["sender"] == address, tx["amount"]
             other = tx["recipient"] if sent else tx["sender"]
-            return {"id": tx["txid"], "sent": sent, "other": names.get(other, "Unknown"), "amount": tx["amount"], "status": status}
+            if sent and tx["action"] == "call" and not amount and "result" in tx:  # money back from a contract
+                steps = tx["result"]["trace"] if tx["result"]["ok"] else []
+                amount = sum(s["amount"] for s in steps if s["type"] == "transfer" and s["to"] == address)
+                sent = False
+            return {"id": tx["txid"], "sent": sent, "other": names.get(other, "Unknown"), "amount": amount, "status": status}
 
         history = [line(tx, "waiting") for tx in snapshot.get("pending", []) if address in (tx["sender"], tx["recipient"])]
         blocks = snapshot.get("blocks", [])
@@ -368,7 +393,7 @@ class Service:
                     history.append(line(tx, "final" if confirmations >= self.genesis.finality_depth else "confirmed"))
         account = self.public[self.connected_bank()].get(f"/accounts/{address}")
         people = [a["name"] for a in snapshot.get("accounts", []) if a["group"] in ("phone", "customer") and a["address"] != address]
-        return {"name": person["name"], **account, "history": history[:20], "people": people}
+        return {"name": person["name"], **account, "history": history[:20], "people": people, "vault": self._vault_view(address)}
 
     def wallet_pay(self, token: str, recipient_name: str, amount: int) -> dict:
         person = self.participant(token)
@@ -379,3 +404,88 @@ class Service:
         if not recipient:
             raise ValidationError("bad_address", "Choose who to pay")
         return self.pay(Wallet.from_hex(person["key"]), recipient, amount, bank=self.connected_bank())
+
+    # --- phones and the vault ----------------------------------------------
+
+    def _phones_missing(self) -> int:
+        """Phones in use that have not put coins in the open vault yet."""
+        now = time.monotonic()
+        watching = [address for address, seen in list(self._last_seen.items()) if now - seen < WATCHING_SECONDS]
+        return len(set(watching) - set(self.job.phones_in))
+
+    def _own_vault(self, address: str) -> tuple[str, int, dict] | None:
+        """The newest vault this account used, and what the vault owes it."""
+        contracts = self._cached.get("state", {}).get("contracts", {})
+        for vault, contract in reversed(contracts.items()):
+            if address in self._records(contract):
+                return vault, self._records(contract)[address], contract
+        return None
+
+    def _vault_view(self, address: str) -> dict | None:
+        job = self.job
+        if job and job.vault_open:
+            if address not in job.phones_in:
+                return {"status": "open", "seconds": job.seconds_left}
+            return {"status": "inside", "phones": len(job.phones_in)}
+        if any(tx["sender"] == address and tx["action"] == "call" for tx in self.snapshot.get("pending", [])):
+            return {"status": "moving"}
+        own = self._own_vault(address)
+        if not own or not own[1]:
+            return None
+        vault, owed, contract = own
+        held = self._cached["state"]["balances"].get(vault, 0)
+        if held < sum(self._records(contract).values()):
+            return {"status": "stolen", "owed": owed, "held": held}
+        if self.busy and job.vault == vault:
+            return {"status": "inside", "phones": len(job.phones_in)}
+        return {"status": "safe", "owed": owed}
+
+    def _call_vault(self, person: dict, vault: str, function: str, amount: int, nonce: int) -> None:
+        fee = FEE if amount else 0  # nobody should be too poor to take their own money out
+        tx = Wallet.from_hex(person["key"]).call(vault, function, amount, fee, nonce, self.genesis.chain_id)
+        self.public[self.connected_bank()].post("/transactions", tx.to_dict())
+
+    def wallet_deposit(self, token: str) -> None:
+        person = self.participant(token)
+        with self.lock:
+            job = self.job
+            if not job or not job.vault_open:
+                raise ScenarioError("The vault is closed.")
+            if person["address"] in job.phones_in:
+                raise ScenarioError("Your coins are already in the vault.")
+            account = self.public[self.connected_bank()].get(f"/accounts/{person['address']}")
+            amount = min(VAULT_DEPOSIT, account["available"] - FEE)
+            if amount < 100:
+                raise ScenarioError("You have no coins to put in yet. Try again in a few seconds.")
+            self._call_vault(person, job.vault, "deposit", amount, account["next_nonce"])
+            job.phones_in.append(person["address"])
+
+    def wallet_withdraw(self, token: str) -> None:
+        person = self.participant(token)
+        with self.lock:
+            if self.busy:
+                raise ScenarioError("A scenario is running. Try again in a few seconds.")
+            own = self._own_vault(person["address"])
+            if not own or not own[1]:
+                raise ScenarioError("You have nothing in the vault.")
+            nonce = self.public[self.connected_bank()].get(f"/accounts/{person['address']}")["next_nonce"]
+            self._call_vault(person, own[0], "withdraw", 0, nonce)
+
+    # --- the public home page ----------------------------------------------
+
+    def stats(self) -> dict:
+        snapshot = self.snapshot
+        online = [node for node in snapshot.get("nodes", []) if node["online"]]
+        names = snapshot.get("names", {})
+        return {
+            "people": len(self.keystore.participants),
+            "payments": max((node["payments"] for node in online), default=0),
+            "blocks": max((node["height"] for node in online), default=0),
+            "banks": len(online),
+            "running": self.job.title if self.busy else None,
+            "joining_open": self.joining_open,
+            "latest": [
+                {"index": b["index"], "miner": names.get(b["miner"], "The first block"), "hash": b["hash"], "payments": len(b["transactions"])}
+                for b in snapshot.get("blocks", [])[:5]
+            ],
+        }

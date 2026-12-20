@@ -230,6 +230,7 @@ def create_app(node: Node) -> Flask:
                 tip=ledger.tip.hash,
                 work=total_work(ledger.blocks),
                 pending=len(ledger.pending),
+                payments=len(ledger.state.results),
             )
 
     @app.get("/chain")

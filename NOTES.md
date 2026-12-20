@@ -153,6 +153,8 @@ The amounts below are from a run on a new ledger.
 - Alice, Bob and Carol put 2,000, 1,500 and 1,000 SLC into a shared vault. Total: 4,500.
 - Mallory deposits 500 and withdraws *once*. The vault pays out **10 times** and is empty.
 - Mallory has stolen **4,500 SLC in one transaction**.
+- If phones have joined, the vault first opens for them for up to 25 seconds. Everyone can put 50 SLC in.
+  Mallory then takes that too, and the phones turn red. The total depends on how many people joined.
 
 The reason is the order of two lines:
 
@@ -182,7 +184,7 @@ Lesson: a public ledger is hard to hide on.
 
 - The two lines change places: first set the balance to zero, then pay.
 - The second request fails with "Nothing to withdraw", and the whole transaction is undone. The vault
-  keeps its 4,500 SLC.
+  keeps its money. Phones can join in here too. They turn green, and people can take their coins out again.
 
 The general rule is called **checks, effects, interactions**: check, update your own records, and only
 then deal with the outside world.
@@ -310,7 +312,7 @@ Then they can spend the money, and the blockchain cannot tell the difference. Pr
 as much as the blockchain itself.
 
 **How do you know it works?**
-There are 125 automatic tests. They run on every push to GitHub, on Linux and Windows, and a separate
+There are 128 automatic tests. They run on every push to GitHub, on Linux and Windows, and a separate
 check starts the whole system in Docker.
 
 **Could a real bank use this?**
@@ -327,7 +329,8 @@ much higher speed and legal compliance.
 - [x] Control room with network map, contract view, money trail, accounts and security alerts
 - [x] Phone wallets with a QR code
 - [x] Security of the app itself: login, rate limits, optional key encryption, protected web pages
-- [x] 125 automatic tests, passing on Windows and Linux
+- [x] Public home page with live numbers, and a vault that the audience can put coins in
+- [x] 128 automatic tests, passing on Windows and Linux
 - [x] Docker setup, started successfully on GitHub's computers
 - [x] Files ready for putting it online ([DEPLOYMENT.md](DEPLOYMENT.md))
 - [x] Private GitHub repository
@@ -338,9 +341,8 @@ much higher speed and legal compliance.
 
 **Before the presentation**
 
-- [ ] **Make the slides.** First find out the time limit and who presents which part.
-      Possible structure: problem, how a blockchain works, our system, live demo, what we learned,
-      limits, questions.
+- [x] **Make the slides.** They and the study guide are in `presentation/`.
+- [ ] **Put your group's names** on the first slide and decide who presents which part.
 - [x] **Put it online.** It runs on GitHub Codespaces with a public link. Steps are in
       [DEPLOYMENT.md](DEPLOYMENT.md).
 - [ ] **On presentation day:** start the codespace about 10 minutes early, log in as operator, and open
@@ -350,7 +352,7 @@ much higher speed and legal compliance.
 
 **Test**
 
-- [ ] Join with a real phone. So far it was only tested at phone size in a browser.
+- [ ] Run the vault robbery once with two or three real phones.
 - [ ] Try it on the university Wi-Fi. Many such networks stop phones from reaching a laptop. If so, use
       a hotspot or the online version.
 - [ ] Try it on the projector and check that the text can be read from the back.

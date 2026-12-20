@@ -91,7 +91,7 @@ def create_app(
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     logins = RateLimiter(10, 60)
-    joins = RateLimiter(60, 600)  # a whole classroom may share one address
+    joins = RateLimiter(300, 600)  # a whole classroom may share one address
     payments = RateLimiter(12, 60)
 
     def operator_only(view):
@@ -153,12 +153,13 @@ def create_app(
     # --- pages -------------------------------------------------------------
 
     @app.get("/")
-    def index():
-        return app.send_static_file("index.html")
+    @app.get("/join")  # older QR codes
+    def home():
+        return app.send_static_file("home.html")
 
-    @app.get("/join")
-    def join_page():
-        return app.send_static_file("join.html")
+    @app.get("/room")
+    def room():
+        return app.send_static_file("room.html")
 
     @app.get("/health")
     def health():
@@ -167,8 +168,8 @@ def create_app(
 
     def join_url() -> str:
         if not public_url and lan_port:  # looked up every time, because the laptop may switch networks
-            return f"http://{lan_address()}:{lan_port}/join"
-        return (public_url or request.host_url).rstrip("/") + "/join"
+            return f"http://{lan_address()}:{lan_port}"
+        return (public_url or request.host_url).rstrip("/")
 
     def phones_can_join() -> bool:
         return "://127.0.0.1" not in join_url() and "://localhost" not in join_url()
@@ -188,6 +189,10 @@ def create_app(
         if request.args.get("version", type=int) == snapshot["version"]:
             return "", 204
         return jsonify(snapshot)
+
+    @app.get("/api/stats")
+    def stats():
+        return jsonify(service.stats())
 
     @app.get("/api/setup")
     def setup():
@@ -291,6 +296,16 @@ def create_app(
         payments.check(wallet_token())
         data = body()
         service.wallet_pay(wallet_token(), str(data.get("to")), parse_money(data.get("amount"), "Amount"))
+        return jsonify(ok=True)
+
+    @app.post("/api/wallet/vault/<action>")
+    def wallet_vault(action):
+        move = {"deposit": service.wallet_deposit, "withdraw": service.wallet_withdraw}.get(action)
+        if not move:
+            raise ValidationError("malformed", "Unknown action")
+        service.participant(wallet_token())
+        payments.check(wallet_token())
+        move(wallet_token())
         return jsonify(ok=True)
 
     return app

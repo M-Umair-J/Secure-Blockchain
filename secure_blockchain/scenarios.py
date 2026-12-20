@@ -6,6 +6,7 @@ the balances afterwards.
 """
 
 import math
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
@@ -22,6 +23,7 @@ from .transaction import Transaction, Wallet
 FEE = 10
 STAKE = 50_000
 DEPOSITS = {"Alice": 200_000, "Bob": 150_000, "Carol": 100_000}
+DEPOSIT_SECONDS = 25  # how long phones can put coins in the vault
 
 
 class ScenarioError(Exception):
@@ -46,9 +48,17 @@ class Job:
     secret_chain: list = None  # blocks an attacker mines in private
     txid: str | None = None  # the contract run to show on screen
     trail: str | None = None  # the theft to trace on screen
+    vault: str | None = None
+    vault_open: bool = False  # phones can put coins in right now
+    closes_at: float = 0
+    phones_in: list = None  # addresses of the phones that did
 
     def __post_init__(self):
-        self.steps, self.secret_chain = [], []
+        self.steps, self.secret_chain, self.phones_in = [], [], []
+
+    @property
+    def seconds_left(self) -> int:
+        return max(0, math.ceil(self.closes_at - time.monotonic())) if self.vault_open else 0
 
 
 class Lab:
@@ -59,6 +69,9 @@ class Lab:
         self.genesis = genesis
         self.pace = pace
         self.job: Job | None = None
+        self.lock = threading.RLock()  # shared with the service
+        self.phones_missing = lambda: 0  # phones that are watching but have not deposited
+        self.deposit_seconds = DEPOSIT_SECONDS
 
     def run(self, job: Job) -> Job:
         self.job = job
@@ -175,7 +188,6 @@ class Lab:
     def _open_vault(self, source: str) -> str:
         for name, amount in DEPOSITS.items():
             self._fund(name, amount + 10 * FEE)
-        self._fund("Mallory", STAKE + 10 * FEE)
         vault = self._deploy(TREASURY, source)
         self._mine()
         self._say("A shared savings vault opens", "It is a smart contract. Anyone can deposit, and withdraw their own money.")
@@ -184,29 +196,58 @@ class Lab:
         self._mine()
         deposits = ", ".join(f"{name} {money(amount)}" for name, amount in DEPOSITS.items())
         self._say("Customers deposit their savings", f"{deposits}. The vault now holds {money(self._balance(vault))}.")
+        self._invite_phones(vault)
         return vault
 
-    def _attack_vault(self, vault: str) -> tuple[str, dict]:
-        exploit = self._deploy("Mallory", contracts.exploit(vault, self._address("Mallory"), STAKE))
+    def _invite_phones(self, vault: str) -> None:
+        """Let everyone who is watching on a phone put coins in too."""
+        self.job.vault = vault
+        if not self.phones_missing():
+            return
+        with self.lock:
+            self.job.closes_at = time.monotonic() + self.deposit_seconds
+            self.job.vault_open = True
+        self._say("Now the vault is open to you", "Take your phone and put your coins in the vault.")
+        while self.job.seconds_left and self.phones_missing():
+            if any(node.get("/status")["pending"] for node in self.staff):
+                try:
+                    self._mine()
+                except ValidationError:
+                    pass  # another bank was faster
+            time.sleep(0.4)
+        with self.lock:
+            self.job.vault_open = False
+        self._settle()
+        if count := len(self.job.phones_in):
+            self._say(
+                f"{count} phone{'s' if count > 1 else ''} put coins in the vault",
+                f"It now holds {money(self._balance(vault))}.",
+            )
+
+    def _attack_vault(self, vault: str) -> tuple[str, dict, int]:
+        # Big enough to empty the vault in about ten withdrawals. Calls can only nest 32 levels deep.
+        stake = max(STAKE, self._balance(vault) // 9)
+        self._fund("Mallory", stake + 10 * FEE)
+        exploit = self._deploy("Mallory", contracts.exploit(vault, self._address("Mallory"), stake))
         self._mine()
         self._say(
             "Mallory publishes a contract too",
             "Whenever it receives money, it immediately asks the vault for another withdrawal.",
         )
-        attack = self._call("Mallory", exploit, "attack", STAKE)
+        attack = self._call("Mallory", exploit, "attack", stake)
         self._mine()
         self.job.txid = attack.txid
-        return exploit, self._result(attack)
+        return exploit, self._result(attack), stake
 
     def heist(self):
         vault = self._open_vault(contracts.VULNERABLE_VAULT)
         before = self._balance(vault)
-        exploit, result = self._attack_vault(vault)
+        exploit, result, stake = self._attack_vault(vault)
         left = self._balance(vault)
         withdrawals = sum(s["type"] == "call" and s["contract"] == vault and s["function"] == "withdraw" for s in result["trace"])
         breached = left < before
         self._say(
-            f"Mallory deposits {money(STAKE)} and withdraws once",
+            f"Mallory deposits {money(stake)} and withdraws once",
             f"The vault paid out {withdrawals} times inside that single withdrawal, because it only "
             f"sets the balance to zero after paying. It now holds {money(left)}."
             if breached
@@ -218,9 +259,10 @@ class Lab:
         self._call("Mallory", exploit, "collect")
         self._mine()
         self._say("Mallory collects the loot", f"{money(self._balance('Mallory'))} is now in Mallory's own wallet.", "breached")
+        victims = len(DEPOSITS) + len(self.job.phones_in)
         return (
             "breached",
-            f"{money(before - left)} stolen in one transaction",
+            f"{money(before - left)} stolen from {victims} people in one transaction",
             "Every signature was valid and every rule was followed. The bug was in the contract's own code.",
         )
 
@@ -276,7 +318,7 @@ class Lab:
             "It sets the balance to zero before it pays. Two lines of code changed places.",
         )
         before = self._balance(vault)
-        _, result = self._attack_vault(vault)
+        _, result, _ = self._attack_vault(vault)
         left = self._balance(vault)
         held = not result["ok"] and left == before
         self._say(

@@ -12,7 +12,8 @@ network live while you:
 3. **Patch the vault**, attack again, and watch the attack fail.
 4. **Attack the network itself** with a 51% attack, a network split, double spending and more.
 
-Visitors can scan a QR code, get a wallet on their phone, and see their payments on the big screen.
+Visitors scan a QR code, get a wallet on their phone and pay each other. When the vault opens, they can
+put their own coins in, and their phones show whether the money was stolen or is safe.
 
 ## Run it on your computer
 
@@ -30,7 +31,8 @@ python -m venv .venv
 .venv/bin/python run_demo.py                     # Windows: .venv\Scripts\python
 ```
 
-The browser opens by itself and you are logged in as operator. Useful options: `--reset` starts a
+The browser opens the control room (`/room`) and you are logged in as operator. Visitors use the
+home page (`/`). Useful options: `--reset` starts a
 new ledger, `--lan` lets phones join, `--pace 3` gives you more time to talk between steps.
 
 The running demo needs about 250 MB of memory.
