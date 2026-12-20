@@ -27,13 +27,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Start the whole system
-        run: |
+        run: | # port 443 is already in use on GitHub's machines
           sed "s/PASSWORD=$/PASSWORD=ci-only/; s/TOKEN=$/TOKEN=ci-only/" .env.example > .env
+          echo "HTTP_PORT=8080" >> .env
+          echo "HTTPS_PORT=8443" >> .env
           docker compose up -d --build
       - name: Check that all three banks answer through the proxy
         run: |
           for attempt in $(seq 60); do
-            curl --silent --insecure https://localhost/health | grep '"nodes_online":3' && exit 0
+            curl --silent --insecure https://localhost:8443/health | grep '"nodes_online":3' && exit 0
             sleep 2
           done
           exit 1

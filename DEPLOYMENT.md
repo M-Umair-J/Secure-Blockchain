@@ -59,6 +59,7 @@ minutes before you present, and expect a new ledger after each restart.
 | Variable | Meaning |
 |---|---|
 | `SECURELEDGER_ADMIN_PASSWORD` | Operator login |
+| `HTTP_PORT`, `HTTPS_PORT` | Ports Docker Compose opens, 80 and 443 by default. Automatic certificates need the defaults |
 | `SECURELEDGER_KEYSTORE_PASSWORD` | Encrypts the private keys on disk |
 | `SECURELEDGER_NETWORK_TOKEN` | How the banks recognise each other |
 | `SECURELEDGER_PUBLIC_URL` | Address shown in the QR code. With `https://` it also secures the login cookie |
