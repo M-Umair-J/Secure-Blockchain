@@ -15,6 +15,7 @@ import secrets
 import shutil
 import sys
 import threading
+import time
 import webbrowser
 from pathlib import Path
 
@@ -52,8 +53,21 @@ def exit_with_parent() -> None:
     os._exit(0)
 
 
+def report_visitors(service: Service) -> None:
+    """Tell the operator that the site is in use.
+
+    GitHub Codespaces stops after 30 minutes without typing or terminal output. Visitors
+    alone do not count, so without these lines the site would go offline while in use.
+    """
+    while True:
+        time.sleep(600)
+        if line := service.status_line():
+            print(line, flush=True)
+
+
 def serve_dashboard(service: Service, host: str, port: int, password: str, public_url: str | None, lan: bool = False) -> None:
     service.start()
+    threading.Thread(target=report_visitors, args=(service,), daemon=True).start()
     trust_proxy = setting("TRUST_PROXY") == "1"
     app = web.create_app(service, password, public_url, trust_proxy, port if lan else None)
     # Short queues are normal with many phones. The warnings would push the password off the screen.

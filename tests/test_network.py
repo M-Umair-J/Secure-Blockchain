@@ -238,11 +238,14 @@ def test_audience_puts_coins_in_the_vault(service, visitor):
     assert len(owners) == 42 and {"Alice", "Student 1"} <= {owner["name"] for owner in owners}
 
 
-def test_public_pages(visitor):
+def test_public_pages(service, visitor, monkeypatch):
     for path in ("/", "/join", "/room"):
         assert visitor.get(path).status_code == 200
     stats = visitor.get("/api/stats").json
     assert stats["banks"] == 3 and stats["people"] >= 40 and len(stats["latest"]) == 5
+    assert "3 banks online" in service.status_line()
+    monkeypatch.setattr(service, "last_visit", float("-inf"))
+    assert service.status_line() is None
 
 
 def test_waiting_payments_are_mined_automatically(service, operator):

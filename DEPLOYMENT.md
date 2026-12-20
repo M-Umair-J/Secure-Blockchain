@@ -59,8 +59,12 @@ prints GitHub's own link as a backup. There, visitors see a warning page first a
 
 To start again after a break, open the same codespace. `bash start_online.sh --reset` begins a new ledger.
 
-A codespace stops after 30 minutes without activity and uses up your free monthly hours while it
-runs. You can raise the limit to 4 hours in GitHub's Codespaces settings. Stop it after use.
+A codespace stops after 30 minutes without typing or terminal output. While the control room or a phone
+has the site open, the demo prints a status line every 10 minutes, which counts. So keep the control room
+open until you are done. After a stop, the link is a new one.
+
+The codespace uses up your free monthly hours while it
+runs. Stop it after use.
 
 ## Render, without a server
 

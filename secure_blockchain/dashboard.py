@@ -121,6 +121,8 @@ def create_app(
 
     @app.before_request
     def require_json():
+        if request.path.startswith("/api/"):
+            service.last_visit = time.monotonic()
         if request.method == "POST" and not request.is_json:
             raise ValidationError("malformed", "Requests must be JSON")
 

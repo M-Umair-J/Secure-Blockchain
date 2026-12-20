@@ -53,6 +53,7 @@ class Service:
 
         self.lock = threading.RLock()
         self.lab.lock, self.lab.phones_missing = self.lock, self._phones_missing
+        self.last_visit = float("-inf")  # when any page last asked for news
         self._last_seen: dict[str, float] = {}  # when each phone last asked for its wallet
         self.watchers = ThreadPoolExecutor(max_workers=len(urls))
         self._seen = [{"boot": None, "seq": 0} for _ in urls]
@@ -418,11 +419,23 @@ class Service:
 
     # --- phones and the vault ----------------------------------------------
 
+    def _phones_watching(self) -> set[str]:
+        now = time.monotonic()
+        return {address for address, seen in list(self._last_seen.items()) if now - seen < WATCHING_SECONDS}
+
     def _phones_missing(self) -> int:
         """Phones in use that have not put coins in the open vault yet."""
-        now = time.monotonic()
-        watching = [address for address, seen in list(self._last_seen.items()) if now - seen < WATCHING_SECONDS]
-        return len(set(watching) - set(self.job.phones_in))
+        return len(self._phones_watching() - set(self.job.phones_in))
+
+    def status_line(self) -> str | None:
+        """One line for the terminal, or None if nobody has a page open."""
+        if time.monotonic() - self.last_visit > 60:
+            return None
+        stats = self.stats()
+        return (
+            f"{time.strftime('%H:%M')}  {stats['banks']} banks online, {len(self._phones_watching())} phones connected, "
+            f"{stats['people']} wallets, block {stats['blocks']}"
+        )
 
     def _own_vault(self, address: str) -> tuple[str, int, dict] | None:
         """The newest vault this account used, and what the vault owes it."""
