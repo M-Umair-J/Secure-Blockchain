@@ -21,15 +21,18 @@ for questions, and section 9 to see what is left.
 
 **What it is:** three banks that share one record of payments (a ledger) without any of them being in
 charge. Each bank keeps a full copy and checks everything itself. We wrote the blockchain ourselves
-in Python, then we attack it live and show what holds and what breaks.
+in Python.
+
+**Our goal:** build a blockchain for financial payments, show that it works by letting the audience use it
+on their phones, attack it with six well-known attacks, and show what defends it.
 
 **The main message:**
 
-> A blockchain protects the *record* of payments very well. It does not protect you from bugs in the
-> programs that run on it, or from someone who controls most of the network.
+> We built a blockchain for payments and tested it with six well-known attacks. Five fail, and the 51%
+> attack fails once a payment is 6 blocks deep.
 
-**The story of the demo:** a savings vault is robbed, the stolen money is followed to an exchange, the
-bug is fixed, and the same robbery fails.
+The vault, the stolen money trail and the fix are an extra about a bug in a program. They are not part of
+the talk.
 
 **How it connects to information security:**
 
@@ -40,8 +43,8 @@ bug is fixed, and the same robbery fails.
 | Non-repudiation (the sender cannot deny it) | Every payment is signed and has a receipt |
 | Availability (it keeps working) | "Cut the network": both sides keep working and then reunite |
 | Confidentiality (secrets stay secret) | Only private keys are secret. Payments are public **on purpose** |
-| Secure coding | The vault hack and its fix |
-| Monitoring and forensics | Security alerts and the money trail |
+| Defence in depth | "Edit history": four layers catch it |
+| Monitoring and forensics | The security alerts in the control room |
 
 ---
 
@@ -146,7 +149,7 @@ comes from the banks' answers and the balances afterwards. **Mallory** is the at
 
 The amounts below are from a run on a new ledger.
 
-### The heist
+### Extra: a bug in a contract
 
 **1. Rob the vault: the attack succeeds**
 
@@ -248,12 +251,14 @@ start_demo.bat --reset
 | Step | Click | Point to make |
 |---|---|---|
 | 1 | Network tab | Three banks, three copies, all in agreement |
-| 2 | Rob the vault | One withdrawal, ten payouts |
-| 3 | Follow the money | Laundering is visible on a public ledger |
-| 4 | Patch and retry | Two lines of code made the difference |
-| 5 | 51% attack | The network itself can be attacked |
-| 6 | 51% against finality | Waiting makes payments safe |
-| 7 | Edit history, *if there is time* | Four layers of protection |
+| 2 | Join by phone | The audience pays each other, so it works |
+| 3 | Forge a payment | The signature stops it |
+| 4 | Replay a payment | Each payment number works once |
+| 5 | Double spend | Only one of the two payments is confirmed |
+| 6 | Edit history | Four layers of protection |
+| 7 | 51% attack | Works on a payment that is one block deep |
+| 8 | 51% against finality | Waiting for 6 blocks stops it |
+| 9 | Cut the network, *if there is time* | The banks agree again by themselves |
 
 **Useful to know**
 

@@ -1,19 +1,12 @@
 # Secure Blockchain
 
-A bank network on a blockchain, built from scratch in Python, that gets hacked live on screen.
+A blockchain for bank payments, built from scratch in Python and tested live against well-known attacks.
 Information Security semester project on blockchain for financial purposes.
 
-Three banks each run their own node and keep their own copy of the ledger. On top of it run
-smart contracts, in a virtual machine written for this project. The control room shows the
-network live while you:
-
-1. **Rob a vault** with a reentrancy bug, the kind behind the 2016 DAO hack on Ethereum.
-2. **Follow the stolen money** through mule accounts and shell companies to an exchange.
-3. **Patch the vault**, attack again, and watch the attack fail.
-4. **Attack the network itself** with a 51% attack, a network split, double spending and more.
-
-Visitors scan a QR code, get a wallet on their phone and pay each other. When the vault opens, they can
-put their own coins in, and their phones show whether the money was stolen or is safe.
+1. **Build it.** Three banks each run their own node, keep their own copy of the ledger and check every payment.
+2. **Use it.** Visitors scan a QR code, get a wallet with 100 play coins on their phone and pay each other.
+3. **Attack it.** Forged payments, replays, double spending, tampering, a 51% attack and a network split.
+4. **Defend it.** The control room shows live what stopped each attack, and where the protection has limits.
 
 ## Run it on your computer
 
@@ -71,11 +64,29 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for GitHub Codespaces, Docker Compose on your
 | `contracts.py` | The vulnerable vault, the patched vault and the exploit |
 | `node.py` | A bank's node: API, gossip, syncing, storage |
 | `monitor.py` | Finds contract hacks and traces stolen money |
-| `scenarios.py` | The heist and all attacks |
+| `scenarios.py` | All attacks |
 | `service.py`, `dashboard.py` | Control room, login, phone wallets |
 | `network.py`, `__main__.py` | Network setup, encrypted key storage, command line |
 
-## The heist
+## Attacks
+
+| Attack | Result | Why |
+|---|---|---|
+| Forge a payment | Blocked | Addresses are hashes of public keys, and ECDSA signatures |
+| Replay a payment | Blocked | Each payment number works only once |
+| Double spend | Blocked | Both payments carry the same number, and it works only once |
+| Edit history | Blocked | Merkle root, then proof of work, then hash links, then signature |
+| 51% attack, 1 confirmation | **Succeeds** | The chain with the most work wins. This is a limit of proof of work |
+| 51% attack, 6 confirmations | Blocked | Finality rule |
+| Cut the network | Heals | The side with less work gives way, and its payments return to the queue |
+
+The attacks use the same public API as everyone else. The verdicts come from the banks' answers and
+the balances afterwards.
+
+## Extra: a bug in a contract
+
+The blockchain can also run small programs (smart contracts). This extra repeats the bug behind the
+2016 DAO hack on Ethereum. The fault is in the contract, not in the blockchain.
 
 The vault pays first and updates its records afterwards:
 
@@ -95,22 +106,10 @@ The language looks like Python, but Python never executes it. The virtual machin
 allows only a short list of constructs, and interprets it step by step. Each step costs gas, so
 endless loops stop. A contract that fails is rolled back completely.
 
-## Attacks
-
 | Attack | Result | Why |
 |---|---|---|
 | Rob the vault | **Succeeds** | Every rule of the ledger was followed. The bug is in the contract |
 | Rob the patched vault | Blocked | The balance is already zero when the second request arrives |
-| 51% attack, 1 confirmation | **Succeeds** | The chain with the most work wins. This is a limit of proof of work |
-| 51% attack, 6 confirmations | Blocked | Finality rule |
-| Cut the network | Heals | The side with less work gives way, and its payments return to the queue |
-| Double spend | Blocked | Both payments carry the same number, and it works only once |
-| Edit history | Blocked | Merkle root, then proof of work, then hash links, then signature |
-| Forge a payment | Blocked | Addresses are hashes of public keys, and ECDSA signatures |
-| Replay a payment | Blocked | Each payment number works only once |
-
-The attacks use the same public API as everyone else. The verdicts come from the banks' answers and
-the balances afterwards.
 
 ## Security of the application itself
 

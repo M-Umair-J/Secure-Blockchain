@@ -1,4 +1,4 @@
-"""Live scenarios: the vault heist, attacks on the network, and a network split.
+"""Live scenarios: well-known attacks on payments and on the network, and a contract bug.
 
 Nothing here is scripted to fail or succeed. Attackers use the same public API as
 everyone else, and each verdict is worked out from what the nodes answered and from
@@ -561,20 +561,20 @@ class Scenario:
 
 
 SCENARIOS = {
-    "heist": Scenario("The heist", "Rob the vault", "Repeat the 2016 DAO hack.", "contract", Lab.heist),
-    "launder": Scenario("The heist", "Follow the money", "Launder the loot, then trace it.", "trail", Lab.launder),
-    "patched": Scenario("The heist", "Patch and retry", "Fix two lines of code.", "contract", Lab.patched),
+    "forge": Scenario("Payment attacks", "Forge a payment", "Spend without the key.", "network", Lab.forge),
+    "replay": Scenario("Payment attacks", "Replay a payment", "Send it a second time.", "network", Lab.replay),
+    "double_spend": Scenario(
+        "Payment attacks", "Double spend", "Use the same money twice.", "network", Lab.double_spend
+    ),
+    "tamper": Scenario("Payment attacks", "Edit history", "Change an old payment.", "network", Lab.tamper),
     "majority": Scenario("Network attacks", "51% attack", "Erase a confirmed payment.", "network", Lab.majority),
     "majority_final": Scenario(
         "Network attacks", "51% against finality", "After 6 confirmations.", "network", Lab.majority_final
     ),
     "split": Scenario("Network attacks", "Cut the network", "Two ledgers, then one.", "network", Lab.split),
-    "double_spend": Scenario(
-        "Payment attacks", "Double spend", "Use the same money twice.", "network", Lab.double_spend
-    ),
-    "tamper": Scenario("Payment attacks", "Edit history", "Change an old payment.", "network", Lab.tamper),
-    "forge": Scenario("Payment attacks", "Forge a payment", "Spend without the key.", "network", Lab.forge),
-    "replay": Scenario("Payment attacks", "Replay a payment", "Send it a second time.", "network", Lab.replay),
+    "heist": Scenario("Extra: a contract bug", "Rob the vault", "Repeat the 2016 DAO hack.", "contract", Lab.heist),
+    "launder": Scenario("Extra: a contract bug", "Follow the money", "Launder the loot, then trace it.", "trail", Lab.launder),
+    "patched": Scenario("Extra: a contract bug", "Patch and retry", "Fix two lines of code.", "contract", Lab.patched),
 }
 
 
