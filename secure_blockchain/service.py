@@ -191,7 +191,8 @@ class Service:
         client, tip = self.staff[best], nodes[best]["tip"]
         if self._cached.get("tip") != tip:
             blocks = client.get(f"/recent?count={BLOCKS_SHOWN}")
-            self._cached = {"tip": tip, "blocks": blocks, "state": client.get("/state"), "analysis": client.get("/analysis")}
+            state, analysis = client.get("/state"), client.get("/analysis")
+            self._cached = {"tip": tip, "blocks": blocks, "state": state, "analysis": analysis, "history": self._histories(blocks)}
             self._last_block = time.monotonic()
         blocks, state, analysis = (self._cached[key] for key in ("blocks", "state", "analysis"))
         names = self._names(state["contracts"])
@@ -234,6 +235,16 @@ class Service:
             "trails": analysis["trails"][-5:],
             "alerts": sorted(self._alerts.values(), key=lambda a: a["time"])[-40:][::-1],
         }
+
+    @staticmethod
+    def _histories(blocks: list[dict]) -> dict[str, list]:
+        """Each account's transactions, newest first. Hundreds of phones ask for theirs all the time."""
+        histories = {}
+        for block in reversed(blocks):
+            for tx in block["transactions"]:
+                for address in {tx["sender"], tx["recipient"]}:
+                    histories.setdefault(address, []).append((block["index"], tx))
+        return histories
 
     @staticmethod
     def _records(contract: dict) -> dict:
@@ -384,16 +395,16 @@ class Service:
                 sent = False
             return {"id": tx["txid"], "sent": sent, "other": names.get(other, "Unknown"), "amount": amount, "status": status}
 
-        history = [line(tx, "waiting") for tx in snapshot.get("pending", []) if address in (tx["sender"], tx["recipient"])]
-        blocks = snapshot.get("blocks", [])
-        for block in blocks:
-            for tx in block["transactions"]:
-                if address in (tx["sender"], tx["recipient"]):
-                    confirmations = blocks[0]["index"] - block["index"] + 1
-                    history.append(line(tx, "final" if confirmations >= self.genesis.finality_depth else "confirmed"))
-        account = self.public[self.connected_bank()].get(f"/accounts/{address}")
+        # Everything comes from the last snapshot, so that a full room does not keep the banks busy.
+        cached, pending = self._cached, snapshot.get("pending", [])
+        height = cached["blocks"][-1]["index"] if cached else 0
+        history = [line(tx, "waiting") for tx in pending if address in (tx["sender"], tx["recipient"])]
+        for index, tx in cached.get("history", {}).get(address, [])[:20]:
+            history.append(line(tx, "final" if height - index + 1 >= self.genesis.finality_depth else "confirmed"))
+        balance = cached["state"]["balances"].get(address, 0) if cached else 0
+        available = balance - sum(tx["amount"] + tx["fee"] for tx in pending if tx["sender"] == address)
         people = [a["name"] for a in snapshot.get("accounts", []) if a["group"] in ("phone", "customer") and a["address"] != address]
-        return {"name": person["name"], **account, "history": history[:20], "people": people, "vault": self._vault_view(address)}
+        return {"name": person["name"], "balance": balance, "available": available, "history": history[:20], "people": people, "vault": self._vault_view(address)}
 
     def wallet_pay(self, token: str, recipient_name: str, amount: int) -> dict:
         person = self.participant(token)
