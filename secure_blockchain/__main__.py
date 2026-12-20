@@ -9,6 +9,7 @@ Secrets come from environment variables, so they never show up in process lists.
 """
 
 import argparse
+import logging
 import os
 import secrets
 import shutil
@@ -55,6 +56,8 @@ def serve_dashboard(service: Service, host: str, port: int, password: str, publi
     service.start()
     trust_proxy = setting("TRUST_PROXY") == "1"
     app = web.create_app(service, password, public_url, trust_proxy, port if lan else None)
+    # Short queues are normal with many phones. The warnings would push the password off the screen.
+    logging.getLogger("waitress.queue").setLevel(logging.ERROR)
     # The default of 100 connections is too few for a lecture hall. Windows cannot watch more than 512.
     serve(
         app, host=host, port=port, threads=24, connection_limit=450, ident=None, clear_untrusted_proxy_headers=not trust_proxy
