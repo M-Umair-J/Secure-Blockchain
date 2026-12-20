@@ -1,0 +1,104 @@
+# Each bank runs in its own container with its own storage. Only the web proxy
+# can be reached from outside; the banks sit on an internal network.
+#
+#   cp .env.example .env      then fill in the values
+#   docker compose up -d --build
+
+x-app: &app
+  build: .
+  image: secureledger
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-bank: &bank
+  <<: *app
+  networks: [banks]
+  depends_on:
+    setup: { condition: service_completed_successfully }
+
+x-bank-environment: &bank-environment
+  PORT: "5000"
+  SECURELEDGER_NETWORK_TOKEN: ${SECURELEDGER_NETWORK_TOKEN:?set it in .env}
+
+services:
+  setup: # creates the wallets and the first block, once
+    <<: *app
+    restart: "no"
+    network_mode: none
+    healthcheck: { disable: true }
+    command: python -m secureledger init --network /public/network.json --keystore /secret/keystore.json
+    environment:
+      SECURELEDGER_KEYSTORE_PASSWORD: ${SECURELEDGER_KEYSTORE_PASSWORD:?set it in .env}
+      SECURELEDGER_DIFFICULTY: ${SECURELEDGER_DIFFICULTY:-17}
+    volumes: [public:/public, secret:/secret]
+
+  bank-a:
+    <<: *bank
+    command: >
+      python -m secureledger node --name "Bank A" --host 0.0.0.0 --port 5000
+      --network /public/network.json --store /data/chain.json
+      --peer http://bank-b:5000 --peer http://bank-c:5000
+    environment: *bank-environment
+    volumes: [public:/public:ro, bank-a:/data]
+
+  bank-b:
+    <<: *bank
+    command: >
+      python -m secureledger node --name "Bank B" --host 0.0.0.0 --port 5000
+      --network /public/network.json --store /data/chain.json
+      --peer http://bank-a:5000 --peer http://bank-c:5000
+    environment: *bank-environment
+    volumes: [public:/public:ro, bank-b:/data]
+
+  bank-c:
+    <<: *bank
+    command: >
+      python -m secureledger node --name "Bank C" --host 0.0.0.0 --port 5000
+      --network /public/network.json --store /data/chain.json
+      --peer http://bank-a:5000 --peer http://bank-b:5000
+    environment: *bank-environment
+    volumes: [public:/public:ro, bank-c:/data]
+
+  dashboard: # the only part that can read the private keys
+    <<: *app
+    command: >
+      python -m secureledger dashboard --host 0.0.0.0 --port 8100
+      --network /public/network.json --keystore /secret/keystore.json
+      --node http://bank-a:5000 --node http://bank-b:5000 --node http://bank-c:5000
+    environment:
+      SECURELEDGER_NETWORK_TOKEN: ${SECURELEDGER_NETWORK_TOKEN:?set it in .env}
+      SECURELEDGER_KEYSTORE_PASSWORD: ${SECURELEDGER_KEYSTORE_PASSWORD:?set it in .env}
+      SECURELEDGER_ADMIN_PASSWORD: ${SECURELEDGER_ADMIN_PASSWORD:?set it in .env}
+      SECURELEDGER_PUBLIC_URL: https://${DOMAIN:-localhost}
+      SECURELEDGER_TRUST_PROXY: "1"
+    networks: [banks, web]
+    depends_on:
+      bank-a: { condition: service_healthy }
+      bank-b: { condition: service_healthy }
+      bank-c: { condition: service_healthy }
+    volumes: [public:/public:ro, secret:/secret]
+
+  proxy: # HTTPS with automatic certificates
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to dashboard:8100
+    ports: ["80:80", "443:443"]
+    networks: [web]
+    depends_on:
+      dashboard: { condition: service_healthy }
+    volumes: [certificates:/data]
+
+networks:
+  banks: { internal: true }
+  web:
+
+volumes:
+  public:
+  secret:
+  bank-a:
+  bank-b:
+  bank-c:
+  certificates:

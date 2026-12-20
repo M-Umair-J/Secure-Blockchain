@@ -1,0 +1,5 @@
+*
+!secureledger/
+!run_demo.py
+!requirements.txt
+**/__pycache__

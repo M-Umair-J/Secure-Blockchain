@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SecureLedger control room</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="room">
+  <header class="top">
+    <h1>SecureLedger</h1>
+    <nav role="tablist" aria-label="Views">
+      <button role="tab" data-stage="network" aria-controls="stage-network" aria-selected="true">Network</button>
+      <button role="tab" data-stage="contract" aria-controls="stage-contract" aria-selected="false">Contract</button>
+      <button role="tab" data-stage="trail" aria-controls="stage-trail" aria-selected="false">Money trail</button>
+      <button role="tab" data-stage="accounts" aria-controls="stage-accounts" aria-selected="false">Accounts</button>
+    </nav>
+    <p id="agreement" role="status"></p>
+    <button id="join-open">Join by phone</button>
+    <button id="login-open">Operator login</button>
+  </header>
+
+  <aside class="panel" id="scenarios" aria-label="Scenarios"></aside>
+
+  <main>
+    <div class="stages">
+      <section id="stage-network" role="tabpanel" aria-label="Network">
+        <div id="map" class="map"></div>
+      </section>
+      <section id="stage-contract" role="tabpanel" aria-label="Contract" hidden></section>
+      <section id="stage-trail" role="tabpanel" aria-label="Money trail" hidden></section>
+      <section id="stage-accounts" role="tabpanel" aria-label="Accounts" hidden>
+        <div class="accounts">
+          <div>
+            <form id="pay" hidden>
+              <h2>Send a payment</h2>
+              <label>From <select name="from"></select></label>
+              <label>To <select name="to"></select></label>
+              <label>Amount (SLC) <input name="amount" inputmode="decimal" value="25.00" required></label>
+              <label>Fee (SLC) <input name="fee" inputmode="decimal" value="0.10" required></label>
+              <label>Through <select name="bank"></select></label>
+              <button class="primary">Sign and send</button>
+            </form>
+            <h2>Waiting to be mined</h2>
+            <div id="pending"></div>
+          </div>
+          <div>
+            <h2>Accounts</h2>
+            <table>
+              <thead><tr><th>Owner</th><th>Address</th><th class="number">Balance (SLC)</th></tr></thead>
+              <tbody id="accounts"></tbody>
+            </table>
+          </div>
+        </div>
+        <h2>How many confirmations are enough?</h2>
+        <p class="muted">Chance that an attacker can undo a payment, by share of the network's computing power.
+          From the formula in the Bitcoin paper, for a chain without a finality rule.</p>
+        <div class="scroll"><table id="risk"></table></div>
+      </section>
+    </div>
+    <div id="narration" aria-live="polite"></div>
+  </main>
+
+  <aside class="panel" aria-label="Security alerts">
+    <h2>Security alerts</h2>
+    <div id="alerts"></div>
+  </aside>
+
+  <section id="chain" class="chain" aria-label="Blockchain" tabindex="0"></section>
+
+  <dialog id="login">
+    <form>
+      <h2>Operator login</h2>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <p class="error" role="alert"></p>
+      <div class="row"><button class="primary">Log in</button><button type="button" data-close>Cancel</button></div>
+    </form>
+  </dialog>
+  <dialog id="join">
+    <h2>Scan to get a wallet</h2>
+    <img src="/qr.svg" alt="QR code for the join page" width="340" height="340">
+    <p id="join-url" class="mono"></p>
+    <p id="join-count" class="muted"></p>
+    <div class="row"><button data-close>Close</button><button id="join-toggle" hidden></button></div>
+  </dialog>
+  <dialog id="details"></dialog>
+  <div id="toast" role="alert" hidden></div>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
