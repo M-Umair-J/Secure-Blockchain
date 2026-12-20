@@ -341,9 +341,10 @@ much higher speed and legal compliance.
 - [ ] **Make the slides.** First find out the time limit and who presents which part.
       Possible structure: problem, how a blockchain works, our system, live demo, what we learned,
       limits, questions.
-- [ ] **Put it online.** Render is the quickest way and needs an account. Steps are in
-      [DEPLOYMENT.md](DEPLOYMENT.md). Decide whether the online version is needed for the phones or
-      only as a backup.
+- [x] **Put it online.** It runs on GitHub Codespaces with a public link. Steps are in
+      [DEPLOYMENT.md](DEPLOYMENT.md).
+- [ ] **On presentation day:** start the codespace about 10 minutes early, log in as operator, and open
+      the link on a phone to check it.
 - [ ] **Add your friend** on GitHub: Settings → Collaborators → Add people.
 - [ ] **Go over the basics** in sections 2 and 7 until you can explain them without reading.
 
